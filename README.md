@@ -49,7 +49,7 @@ Morpho, Fluid, Spark, Circle CCTP, Across); and the off-chain keepers, agent and
 
 ## Trust model
 
-- **The Safe** (a multisig per chain) holds `DEFAULT_ADMIN_ROLE` on every contract it administers. On a basket it can
+- **The Safe** (one per chain) holds `DEFAULT_ADMIN_ROLE` on every contract it administers. On a basket it can
   change the oracle, set fees up to fixed caps (mint fee at most 5%, TVL fee at most 10% a year), set the fee recipient
   and the minimum mint, unpause, and allowlist exact reward-claim calls. It cannot allowlist token approve or transfer
   functions, and it has no function that moves a basket's tokens out.
