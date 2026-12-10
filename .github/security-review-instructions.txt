@@ -1,0 +1,10 @@
+These are non-upgradeable Solidity contracts holding user funds (see README "Trust model" and .oss-scanner/threat_model.md).
+Check in particular:
+- Any path that lets a caller take basket holdings, bond principal or in-flight zapper funds without paying for them.
+- Anything that can block ShadowBasket.redeem or ShadowBond.redeem (they must never depend on the oracle, a keeper or pause).
+- Rounding direction: mint and bid round up in the basket's favour, redeem rounds down.
+- Keeper roles (REBALANCE_MANAGER, AUCTION_LAUNCHER, KEEPER, FORWARDER, POKER) and basket creators must stay inside the bounds
+  the README lists: auctions never fill below oracle fair minus maxDiscount, weights sum to 100%, creators never hold admin.
+- Oracle handling: staleness, sequencer uptime, non-positive answers, ERC-4626 convertToAssets, decimals.
+- Approvals: exact and reset to zero; token approve/transfer selectors must stay refused on allowlisted calls.
+- Reentrancy across mint/redeem/bid/zap/bond functions and external calls to routers, vaults and reward sources.
