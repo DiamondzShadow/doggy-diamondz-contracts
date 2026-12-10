@@ -7,6 +7,60 @@ the venue vaults. Solidity 0.8.24, Foundry, MIT.
 Every deployed contract is verified on its block explorer, and every address is listed in the
 [contract addresses page](https://github.com/DiamondzShadow/doggy-diamondz-docs/blob/main/contract-addresses.md).
 
+## Deployments
+
+Every address below holds the contract named, checked on chain on 2026-12-10. Each chain's contracts are administered by
+that chain's Safe multisig.
+
+### Base
+
+Admin Safe [`0xA7A09aF8a58E248a33a7f43deC7f1983ba82921E`](https://basescan.org/address/0xA7A09aF8a58E248a33a7f43deC7f1983ba82921E)
+
+| Contract | What it is | Address |
+|---|---|---|
+| `ShadowBasket` | Blue-Chip Shield (sBCS): Coinbase stock tokens, gold and dollar yield | [`0xab6C7DaC175Aa2c7E0E6465fdAA25069a3dAEa05`](https://basescan.org/address/0xab6C7DaC175Aa2c7E0E6465fdAA25069a3dAEa05) |
+| `ShadowBasket` | Big Tech Balanced (sBTB): Coinbase stock tokens, Bitcoin, gold and dollar yield | [`0xa847512a4044Db833E580eCC2DB1B1BA07F83167`](https://basescan.org/address/0xa847512a4044Db833E580eCC2DB1B1BA07F83167) |
+| `ShadowBasket` | Base Growth (sBASE) | [`0xFD5250DEBe7F35ad74d921565eE2bB818c1e45F4`](https://basescan.org/address/0xFD5250DEBe7F35ad74d921565eE2bB818c1e45F4) |
+| `ShadowBasket` | Majors (sMAJR) | [`0x262354001dF2e8b659a0D951fF6315c24E7BFbDD`](https://basescan.org/address/0x262354001dF2e8b659a0D951fF6315c24E7BFbDD) |
+| `ShadowBasket` | Cycle (sCYCL) | [`0x6ab0146A6266189037854c36EcafA1f8A7f54ebd`](https://basescan.org/address/0x6ab0146A6266189037854c36EcafA1f8A7f54ebd) |
+| `ShadowZapper` | One-transaction USDC in and out | [`0x39d3A53b43E4F24fFD7Bd225Dc38641Dc63b5928`](https://basescan.org/address/0x39d3A53b43E4F24fFD7Bd225Dc38641Dc63b5928) |
+| `ChainlinkPriceOracle` | Prices every basket holding, including the Coinbase stock feeds | [`0x92C562ca63298d56ebd7e62652C53c6487D6b9b8`](https://basescan.org/address/0x92C562ca63298d56ebd7e62652C53c6487D6b9b8) |
+| `ShadowBasketFactory` | Permissionless basket creation | [`0x2e537E5Ba83ac92B941A5b827f15436009c369eD`](https://basescan.org/address/0x2e537E5Ba83ac92B941A5b827f15436009c369eD) |
+| `ShadowBasketDeployer` | Holds the basket creation code for the factory | [`0x7bb91Cdf976CBC835eff8Fa57a2bc18987382135`](https://basescan.org/address/0x7bb91Cdf976CBC835eff8Fa57a2bc18987382135) |
+| `ShadowRatchetMarks` | Ratchet memory for the Chainlink CRE workflow | [`0xa20391ba380141181681db9999D67199Cd2eF313`](https://basescan.org/address/0xa20391ba380141181681db9999D67199Cd2eF313) |
+| `CctpFeeForwarder` | Sends Base fees to the Arbitrum seeder over CCTP V2 | [`0xa915cB676a5E46757b5B2c90b532828636efda2D`](https://basescan.org/address/0xa915cB676a5E46757b5B2c90b532828636efda2D) |
+| `PartnerFeeCollector` | Integration partner fees (same address on Base, Arbitrum and Robinhood Chain) | [`0x5F2B10C64C621F5781f953e08e8d70a243589e23`](https://basescan.org/address/0x5F2B10C64C621F5781f953e08e8d70a243589e23) |
+
+Replaced on Base, listed for the record: the first `ShadowZapper`
+[`0x89e34d602ac7189b29dA63dDc2032Ed6BF51C394`](https://basescan.org/address/0x89e34d602ac7189b29dA63dDc2032Ed6BF51C394) and the first `ShadowBasketFactory`
+[`0xE88cbbbF752d5b7c44994A353AA8BaA77a020D54`](https://basescan.org/address/0xE88cbbbF752d5b7c44994A353AA8BaA77a020D54). The vault site uses the addresses above.
+
+### Arbitrum One
+
+Admin Safe [`0x18b2b2ce7d05Bfe0883Ff874ba0C536A89D07363`](https://arbiscan.io/address/0x18b2b2ce7d05Bfe0883Ff874ba0C536A89D07363)
+
+| Contract | What it is | Address |
+|---|---|---|
+| `ShadowBasket` | Global Shield | [`0xC98600A61a1231ed9CD17e0A76cA906c41ABf103`](https://arbiscan.io/address/0xC98600A61a1231ed9CD17e0A76cA906c41ABf103) |
+| `ShadowBasket` | Global Growth | [`0xe5A8B910B0fEC5EC65569eca442d20e062233e03`](https://arbiscan.io/address/0xe5A8B910B0fEC5EC65569eca442d20e062233e03) |
+| `ShadowZapper` | One-transaction USDC in and out | [`0xD002e22c2875A814eEC4A966Ad2794A3CfB558b9`](https://arbiscan.io/address/0xD002e22c2875A814eEC4A966Ad2794A3CfB558b9) |
+| `ChainlinkPriceOracle` | Basket prices | [`0x35267De02649F20d3455878919Ab36417eA5EF57`](https://arbiscan.io/address/0x35267De02649F20d3455878919Ab36417eA5EF57) |
+| `ShadowBasketFactory` | Permissionless basket creation | [`0xb3f442B8ca0De5e7FEDA29b8B69297372711069E`](https://arbiscan.io/address/0xb3f442B8ca0De5e7FEDA29b8B69297372711069E) |
+| `ShadowRebalanceReceiver` | Chainlink CRE rebalance reports | [`0x0a190a2A874A72011844BcFce4F6492204343209`](https://arbiscan.io/address/0x0a190a2A874A72011844BcFce4F6492204343209) |
+| `ShadowRatchetMarks` | Ratchet memory for the Chainlink CRE workflow | [`0x7EFe68b08d0D32AA58604F2365d16f38Fd6F76b5`](https://arbiscan.io/address/0x7EFe68b08d0D32AA58604F2365d16f38Fd6F76b5) |
+| `ShadowBond` | GMX ETH bond (sGLVE) | [`0xaa0Fb7De8a0f199fb7c4B3d420C531d7918CF0b2`](https://arbiscan.io/address/0xaa0Fb7De8a0f199fb7c4B3d420C531d7918CF0b2) |
+| `ShadowBond` | GMX USDG bond (sGLVG) | [`0xF58c21729397268cFc4308652521ab139885fb34`](https://arbiscan.io/address/0xF58c21729397268cFc4308652521ab139885fb34) |
+| `ShadowBond` | Savings bond (sSAVE) | [`0xd2F63C8ce8c368E771FEC8aCDf5F9C3a82F6525C`](https://arbiscan.io/address/0xd2F63C8ce8c368E771FEC8aCDf5F9C3a82F6525C) |
+| `GlvVault` | GLV [ETH-USDC] vault | [`0xeCe61eD30a55ACd281b1D26A7e3444d6c4b72a6c`](https://arbiscan.io/address/0xeCe61eD30a55ACd281b1D26A7e3444d6c4b72a6c) |
+| `GlvVault` | GLV [USDG] vault | [`0x35974B5ee953e3D5be1217f4869e9F09e441eE20`](https://arbiscan.io/address/0x35974B5ee953e3D5be1217f4869e9F09e441eE20) |
+| `SparkPsmSusdsVault` | sUSDS vault for the savings bond | [`0xfc434eA3C303dC36549B1d05Ed4b9D6efF534e9B`](https://arbiscan.io/address/0xfc434eA3C303dC36549B1d05Ed4b9D6efF534e9B) |
+| `SdmSeederV4` | Turns fees from every chain into locked SDM liquidity | [`0x99333EF0cD07671990f7e56032A41E4494a077B2`](https://arbiscan.io/address/0x99333EF0cD07671990f7e56032A41E4494a077B2) |
+| `GiftEthRebalancer` | Gift market ETH prices from Chainlink | [`0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb`](https://arbiscan.io/address/0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb) |
+| `PartnerFeeCollector` | Integration partner fees | [`0x5F2B10C64C621F5781f953e08e8d70a243589e23`](https://arbiscan.io/address/0x5F2B10C64C621F5781f953e08e8d70a243589e23) |
+
+Robinhood Chain and HyperEVM addresses are on the
+[contract addresses page](https://github.com/DiamondzShadow/doggy-diamondz-docs/blob/main/contract-addresses.md).
+
 ## Build and test
 
 ```sh
