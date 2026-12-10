@@ -1,0 +1,38 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+test = "test"
+solc = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+# needs solc 0.8.28 (hyper-evm-lib simulator) — run with FOUNDRY_PROFILE=hyper
+skip = ["test/HlpVault.fork.t.sol"]
+fs_permissions = [{ access = "write", path = "./cache/auction-coverage.txt" }, { access = "read", path = "./test/fixtures" }, { access = "read", path = "./config" }]
+
+[profile.default.invariant]
+runs = 256
+depth = 64
+fail_on_revert = false
+
+[profile.ci.invariant]
+runs = 1024
+depth = 128
+
+# HyperEVM venue contracts + hyper-evm-lib's HyperCore simulator (needs solc ≥ 0.8.28).
+# FOUNDRY_PROFILE=hyper forge test --match-path 'test/HlpVault*'
+[profile.hyper]
+src = "src"
+out = "out-hyper"
+cache_path = "cache-hyper"
+# profiles inherit default; clear its skip so the HLP simulator test runs here
+skip = []
+libs = ["lib"]
+test = "test"
+solc = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true

@@ -1,0 +1,17 @@
+{
+  "_note": "Owner 2026-11-16: mint fee 2% and management (TVL) fee 2%/yr. All fees -> SdmSeeder on Arbitrum (via forwarders elsewhere). LP swap fee target 2% (Uniswap v4 pool; v3 max tier is 1%).",
+  "basket": {
+    "mintFeeBps": 200,
+    "tvlFeeBps": 200,
+    "feeRecipient": "SdmSeeder (per chain)"
+  },
+  "caps": {
+    "mintFeeBpsMax": 500,
+    "tvlFeeBpsMaxPerYear": 1000
+  },
+  "lp": {
+    "targetSwapFeeBps": 200,
+    "venue": "Uniswap v4 SDM/USDC, fee=20000 (pips)",
+    "existingV3Pool": "0x25a7f80d191086B77cEB5Bb368C3e71F875Bb4AE (1%)"
+  }
+}

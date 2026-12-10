@@ -1,0 +1,220 @@
+{
+  "_note": "Base stock baskets (owner 12-08 'build all four'). Weights from research/base-stocks/ (equal risk contribution + vol target, 750 trading days 2023-12-12 -> 2026-12-08; GLD stood in for PAXG, SGOV for the USDC vaults). Coinbase stock tokens are priced by Chainlink 'Coinbase X' feeds on Base with 72 h staleness (no updates over weekends). Stock baskets are not for US persons: the site hides them from US visitors. Yield sleeve: Gauntlet USDC Prime for the calmer two, Steakhouse High Yield for AI Build-out (as owner chose for Majors / Cycle).",
+  "chainId": 8453,
+  "baskets": [
+    {
+      "id": "BCS",
+      "name": "Shadow Blue-Chip Shield",
+      "symbol": "sBCS",
+      "legs": [
+        {
+          "symbol": "gtUSDCp",
+          "token": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
+          "kind": "vault",
+          "bps": 6500
+        },
+        {
+          "symbol": "PAXG",
+          "token": "0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef",
+          "kind": "token",
+          "bps": 1100
+        },
+        {
+          "symbol": "MSFTc",
+          "token": "0xB200000000000000000000Ab99cFa739E253872B",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "AAPLc",
+          "token": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "AMZNc",
+          "token": "0xb200000000000000000000d9192b6B456483C2E8",
+          "kind": "token",
+          "bps": 500
+        },
+        {
+          "symbol": "GOOGLc",
+          "token": "0xb2000000000000000000002D0BA3164cc74f58B7",
+          "kind": "token",
+          "bps": 500
+        }
+      ]
+    },
+    {
+      "id": "BTB",
+      "name": "Shadow Big Tech Balanced",
+      "symbol": "sBTB",
+      "legs": [
+        {
+          "symbol": "gtUSDCp",
+          "token": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
+          "kind": "vault",
+          "bps": 2700
+        },
+        {
+          "symbol": "PAXG",
+          "token": "0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef",
+          "kind": "token",
+          "bps": 1600
+        },
+        {
+          "symbol": "AAPLc",
+          "token": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "kind": "token",
+          "bps": 1200
+        },
+        {
+          "symbol": "MSFTc",
+          "token": "0xB200000000000000000000Ab99cFa739E253872B",
+          "kind": "token",
+          "bps": 1000
+        },
+        {
+          "symbol": "GOOGLc",
+          "token": "0xb2000000000000000000002D0BA3164cc74f58B7",
+          "kind": "token",
+          "bps": 800
+        },
+        {
+          "symbol": "AMZNc",
+          "token": "0xb200000000000000000000d9192b6B456483C2E8",
+          "kind": "token",
+          "bps": 800
+        },
+        {
+          "symbol": "METAc",
+          "token": "0xb2000000000000000000008bC8786B856E61707C",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "cbBTC",
+          "token": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "NVDAc",
+          "token": "0xb20000000000000000000078ee7ce2fE4908108C",
+          "kind": "token",
+          "bps": 500
+        }
+      ]
+    },
+    {
+      "id": "AIB",
+      "name": "Shadow AI Build-out",
+      "symbol": "sAIB",
+      "legs": [
+        {
+          "symbol": "PAXG",
+          "token": "0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef",
+          "kind": "token",
+          "bps": 1900
+        },
+        {
+          "symbol": "MSFTc",
+          "token": "0xB200000000000000000000Ab99cFa739E253872B",
+          "kind": "token",
+          "bps": 1600
+        },
+        {
+          "symbol": "GOOGLc",
+          "token": "0xb2000000000000000000002D0BA3164cc74f58B7",
+          "kind": "token",
+          "bps": 1400
+        },
+        {
+          "symbol": "AMZNc",
+          "token": "0xb200000000000000000000d9192b6B456483C2E8",
+          "kind": "token",
+          "bps": 1200
+        },
+        {
+          "symbol": "METAc",
+          "token": "0xb2000000000000000000008bC8786B856E61707C",
+          "kind": "token",
+          "bps": 1100
+        },
+        {
+          "symbol": "NVDAc",
+          "token": "0xb20000000000000000000078ee7ce2fE4908108C",
+          "kind": "token",
+          "bps": 800
+        },
+        {
+          "symbol": "AMDc",
+          "token": "0xB2000000000000000000000d8Ce462E99ee7A47B",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "PLTRc",
+          "token": "0xb2000000000000000000007d16372840dF4dAbbe",
+          "kind": "token",
+          "bps": 700
+        },
+        {
+          "symbol": "bbqUSDC",
+          "token": "0xBEEFA7B88064FeEF0cEe02AAeBBd95D30df3878F",
+          "kind": "vault",
+          "bps": 600
+        }
+      ]
+    },
+    {
+      "id": "SFR",
+      "name": "Shadow Stock Frontier",
+      "symbol": "sSFR",
+      "legs": [
+        {
+          "symbol": "PAXG",
+          "token": "0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef",
+          "kind": "token",
+          "bps": 2000
+        },
+        {
+          "symbol": "AAPLc",
+          "token": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "kind": "token",
+          "bps": 2000
+        },
+        {
+          "symbol": "cbBTC",
+          "token": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+          "kind": "token",
+          "bps": 1500
+        },
+        {
+          "symbol": "NVDAc",
+          "token": "0xb20000000000000000000078ee7ce2fE4908108C",
+          "kind": "token",
+          "bps": 1300
+        },
+        {
+          "symbol": "TSLAc",
+          "token": "0xb2000000000000000000001e800a7f5189430cD0",
+          "kind": "token",
+          "bps": 1100
+        },
+        {
+          "symbol": "PLTRc",
+          "token": "0xb2000000000000000000007d16372840dF4dAbbe",
+          "kind": "token",
+          "bps": 1100
+        },
+        {
+          "symbol": "AMDc",
+          "token": "0xB2000000000000000000000d8Ce462E99ee7A47B",
+          "kind": "token",
+          "bps": 1000
+        }
+      ]
+    }
+  ]
+}
