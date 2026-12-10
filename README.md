@@ -20,6 +20,8 @@ Admin Safe [`0xA7A09aF8a58E248a33a7f43deC7f1983ba82921E`](https://basescan.org/a
 |---|---|---|
 | `ShadowBasket` | Blue-Chip Shield (sBCS): Coinbase stock tokens, gold and dollar yield | [`0xab6C7DaC175Aa2c7E0E6465fdAA25069a3dAEa05`](https://basescan.org/address/0xab6C7DaC175Aa2c7E0E6465fdAA25069a3dAEa05) |
 | `ShadowBasket` | Big Tech Balanced (sBTB): Coinbase stock tokens, Bitcoin, gold and dollar yield | [`0xa847512a4044Db833E580eCC2DB1B1BA07F83167`](https://basescan.org/address/0xa847512a4044Db833E580eCC2DB1B1BA07F83167) |
+| `ShadowBasket` | AI Build-out (sAIB): Microsoft, Google, Amazon, Meta, Nvidia, AMD and Palantir stock tokens, gold and dollar yield | [`0xE25b2F45e31e67712F9fb8C3b42ae3a1138D86bd`](https://basescan.org/address/0xE25b2F45e31e67712F9fb8C3b42ae3a1138D86bd) |
+| `ShadowBasket` | Stock Frontier (sSFR): Apple, Nvidia, Tesla, Palantir and AMD stock tokens, Bitcoin and gold | [`0xf3C91e0a008eE77AE134d6ef7E0054FeF6eDD2d8`](https://basescan.org/address/0xf3C91e0a008eE77AE134d6ef7E0054FeF6eDD2d8) |
 | `ShadowBasket` | Base Growth (sBASE) | [`0xFD5250DEBe7F35ad74d921565eE2bB818c1e45F4`](https://basescan.org/address/0xFD5250DEBe7F35ad74d921565eE2bB818c1e45F4) |
 | `ShadowBasket` | Majors (sMAJR) | [`0x262354001dF2e8b659a0D951fF6315c24E7BFbDD`](https://basescan.org/address/0x262354001dF2e8b659a0D951fF6315c24E7BFbDD) |
 | `ShadowBasket` | Cycle (sCYCL) | [`0x6ab0146A6266189037854c36EcafA1f8A7f54ebd`](https://basescan.org/address/0x6ab0146A6266189037854c36EcafA1f8A7f54ebd) |
