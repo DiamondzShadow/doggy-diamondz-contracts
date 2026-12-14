@@ -55,6 +55,7 @@ Admin Safe [`0x18b2b2ce7d05Bfe0883Ff874ba0C536A89D07363`](https://arbiscan.io/ad
 | `ShadowBond` | Savings bond (sSAVE) | [`0xd2F63C8ce8c368E771FEC8aCDf5F9C3a82F6525C`](https://arbiscan.io/address/0xd2F63C8ce8c368E771FEC8aCDf5F9C3a82F6525C) |
 | `GlvVault` | GLV [ETH-USDC] vault | [`0xeCe61eD30a55ACd281b1D26A7e3444d6c4b72a6c`](https://arbiscan.io/address/0xeCe61eD30a55ACd281b1D26A7e3444d6c4b72a6c) |
 | `GlvVault` | GLV [USDG] vault | [`0x35974B5ee953e3D5be1217f4869e9F09e441eE20`](https://arbiscan.io/address/0x35974B5ee953e3D5be1217f4869e9F09e441eE20) |
+| `NavPoster` | Rate limit on both GLV vaults' price posts (holds their `NAV_ROLE`) | [`0x3ea39a880059fe9d30C9D7fcEb5a30f06CFAA043`](https://arbiscan.io/address/0x3ea39a880059fe9d30C9D7fcEb5a30f06CFAA043) |
 | `SparkPsmSusdsVault` | sUSDS vault for the savings bond | [`0xfc434eA3C303dC36549B1d05Ed4b9D6efF534e9B`](https://arbiscan.io/address/0xfc434eA3C303dC36549B1d05Ed4b9D6efF534e9B) |
 | `SdmSeederV4` | Turns fees from every chain into locked SDM liquidity | [`0x99333EF0cD07671990f7e56032A41E4494a077B2`](https://arbiscan.io/address/0x99333EF0cD07671990f7e56032A41E4494a077B2) |
 | `GiftEthRebalancer` | Gift market ETH prices from Chainlink | [`0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb`](https://arbiscan.io/address/0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb) |
@@ -69,14 +70,14 @@ Robinhood Chain and HyperEVM addresses are on the
 git clone --recurse-submodules https://github.com/DiamondzShadow/doggy-diamondz-contracts.git
 cd doggy-diamondz-contracts
 forge build
-forge test --no-match-path "test/*.fork.t.sol"                # 107 tests, including the ShadowBasket invariant suite
+forge test --no-match-path "test/*.fork.t.sol"                # 117 tests, including the ShadowBasket invariant suite
 forge test --match-path "test/*.fork.t.sol" --fork-url $RPC   # 15 suites against live Arbitrum, Base, Robinhood Chain and Arc state
 FOUNDRY_PROFILE=hyper forge test --match-path "test/HlpVault*" # HyperEVM vault, needs solc 0.8.28
 ```
 
 ## Audit scope
 
-2,777 non-comment, non-blank lines: everything in `src/`.
+2,877 non-comment, non-blank lines: everything in `src/`.
 
 | Area | File | Lines | What it does |
 |---|---|---|---|
@@ -92,7 +93,8 @@ FOUNDRY_PROFILE=hyper forge test --match-path "test/HlpVault*" # HyperEVM vault,
 | | `interfaces/IPriceOracle.sol` | 6 | The oracle interface baskets read |
 | Bonds and yield | `ShadowBond.sol` | 133 | Fixed-term bond NFTs over one ERC-4626 yield vault; fees capped at the yield earned |
 | | `venues/GlvVault.sol` | 374 | ERC-4626 over GMX V2 GLV on Arbitrum, USDC in and out |
-| | `venues/HlpVault.sol` | 137 | ERC-4626 over Hyperliquid HLP on HyperEVM, through an idle USDC float |
+| | `venues/NavPoster.sol` | 91 | Sits in front of the GLV vaults' `NAV_ROLE`: at most 5% total move per 24-hour window, 15 minutes between posts |
+| | `venues/HlpVault.sol` | 146 | ERC-4626 over Hyperliquid HLP on HyperEVM, through an idle USDC float |
 | | `adapters/SparkPsmSusdsVault.sol` | 63 | ERC-4626 holding sUSDS through Spark PSM3 (marked "evaluation" in its header) |
 | Fees | `SdmSeederV4.sol` | 161 | Turns fees into locked SDM liquidity on a Uniswap v4 pool, inside a price band the Safe sets |
 | | `fees/DutchSales.sol` | 122 | Shared fee harvest and Chainlink-floored Dutch sales of fee tokens |
@@ -123,10 +125,16 @@ Morpho, Fluid, Spark, Circle CCTP, Across); and the off-chain keepers, agent and
 - **Pausers** (`PAUSER_ROLE`) can stop minting and auctions. Only the Safe can unpause.
 - **The zapper** holds nothing between transactions. It only calls routers the Safe allowlists, with exact approvals
   reset to zero after each swap. Users bound their own slippage with `shares` on the way in and `minOut` on the way out.
+- **GLV prices** are posted through `NavPoster`, the only `NAV_ROLE` holder on both GLV vaults. It caps the total
+  move at 5% per 24-hour window (the Safe can raise that to at most 10%) with at least 15 minutes between posts, so
+  repeated posts cannot walk the price. Larger moves need the Safe's `forceNav`.
 - **Keepers** (`KEEPER_ROLE`) move money between a venue vault and its venue and never take custody: `push` and `pull`
   on the GLV vault, whose orders carry minimum outputs floored on-chain from the vault's value; `push`, `unwind`,
   `perpToSpot` and `sweep` on the HLP vault, which keep the money inside the vault's own HyperEVM and HyperCore
-  accounts. `POKER_ROLE` records Uniswap V4 ticks for `PoolPriceFeed`, at most once per
+  accounts. During a move the HLP vault's value is floored at its live value from when the move window opened; a
+  move inside an open window keeps that floor, and a window closes at most 40 blocks after it opened, so a keeper
+  cannot hold an old value in place after an HLP loss. (The HyperEVM vault deployed on 2026-11-19 predates this
+  rule, holds nothing, and will be replaced by a vault with it before it takes deposits.) `POKER_ROLE` records Uniswap V4 ticks for `PoolPriceFeed`, at most once per
   interval; the feed uses the median.
 - **Fees** go to the seeder on Arbitrum. The CCTP forwarder's destination is fixed, so anyone may trigger it. The
   Across forwarder (Robinhood Chain) needs `FORWARDER_ROLE`, and its output is floored on-chain at the amount minus
@@ -175,8 +183,8 @@ rebalancer.
 
 ## Security
 
-Report a vulnerability to di0zchain@diamondzshadow.net. Nine of the eighteen files also name it in a
-`@custom:security-contact` tag. The other nine (`ShadowBasketFactory`, `ShadowBasketDeployer`,
+Report a vulnerability to di0zchain@diamondzshadow.net. Nine of the nineteen files also name it in a
+`@custom:security-contact` tag. The other ten (`NavPoster`, `ShadowBasketFactory`, `ShadowBasketDeployer`,
 `ShadowRebalanceReceiver`, `ShadowRatchetMarks`, `ChainlinkPriceOracle`, `DutchSales`, `FeeForwarders`,
 `SparkPsmSusdsVault` and `IPriceOracle`) were deployed without the tag; adding it now would stop their source
 matching the verified on-chain code, so it will be added when each is next deployed.

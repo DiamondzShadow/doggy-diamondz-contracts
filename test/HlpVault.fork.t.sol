@@ -180,4 +180,50 @@ contract HlpVaultForkTest is Test {
         assertApproxEqRel(shares2, shares1, 1e12, "same price for same deposit");
         assertEq(vault.totalAssets(), 2_000e6);
     }
+
+    /// Security report 12-13: re-opening transit used to copy the old floor forward forever, so after an
+    /// HLP loss the keeper could hold the pre-loss value by moving dust every few blocks.
+    function test_keeperCannotPinOldFloorAcrossHlpLoss() public {
+        _issue(1_000e6, 30 days);
+        vm.prank(keeper);
+        vault.push(1_000e6);
+        uint256 start = vault.transitStartBlock();
+        CoreSimulatorLib.nextBlock();
+        CoreSimulatorLib.setVaultMultiplier(HLP, 0.5e18); // HLP −50%
+
+        // A move inside the open window keeps the floor and the window's start.
+        vm.roll(start + 10);
+        vm.prank(keeper);
+        vault.sweep(1e6);
+        assertEq(vault.transitStartBlock(), start, "window not restarted");
+        assertEq(vault.transitUntilBlock(), start + 30);
+
+        // Past the cap: the keeper can't stretch the window again.
+        vm.roll(start + 21);
+        vm.prank(keeper);
+        vm.expectRevert(abi.encodeWithSelector(HlpVault.TransitWindowFull.selector, start + 30));
+        vault.sweep(1e6);
+
+        // Window over: the loss shows, and a new window floors at the live value, not the old one.
+        vm.roll(start + 31);
+        uint256 live = vault.totalAssets();
+        assertLt(live, 600e6, "loss shows once the window ends");
+        vm.prank(keeper);
+        vault.sweep(1e6);
+        assertEq(vault.transitFloor(), live, "new floor = live value");
+        assertEq(vault.totalAssets(), live);
+    }
+
+    /// Back-to-back legs (unwind → perpToSpot → sweep, one block apart) still share one window and floor.
+    function test_backToBackLegsShareOneWindow() public {
+        _issue(1_000e6, 30 days);
+        vm.prank(keeper);
+        vault.push(1_000e6);
+        CoreSimulatorLib.nextBlock();
+        vm.warp(block.timestamp + 2 days);
+        vm.roll(block.number + 100);
+        _unwindAll();
+        assertEq(vault.idle(), 1_000e6, "all back in the float");
+        assertEq(vault.totalAssets(), 1_000e6);
+    }
 }

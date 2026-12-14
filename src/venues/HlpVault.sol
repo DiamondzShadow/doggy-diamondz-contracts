@@ -30,6 +30,9 @@ import {HLConstants} from "@hyper-evm-lib/src/common/HLConstants.sol";
 ///  A CoreWriter action lands after this block, so for `SETTLE_BLOCKS` after a cross-domain move the
 ///  value is floored at what it was just before the move (`transitFloor`, adjusted for deposits and
 ///  withdrawals in that window). This covers the gap where bridged USDC is in neither place.
+///  The floor is read from live balances once, when a window opens; a move inside an open window keeps
+///  that floor and may extend the window only up to `MAX_TRANSIT_BLOCKS` after it opened. So the keeper
+///  can't carry an old, higher value forward past a loss by moving money again and again.
 ///
 ///  HLP can lose money; share price follows HLP equity down as well as up. The vault never trades
 ///  perps, so HC perp USDC equals its withdrawable balance.
@@ -45,12 +48,15 @@ contract HlpVault is ERC4626, AccessControl {
     uint256 public constant SETTLE_BLOCKS = 20;
     /// @notice HyperCore USD amounts are uint64; 1 USDC floor matches HL's practical minimum.
     uint256 public constant MIN_MOVE = 1e6;
+    /// @notice Longest a transit window can stay open, counted from the move that opened it.
+    uint256 public constant MAX_TRANSIT_BLOCKS = 2 * SETTLE_BLOCKS;
 
     /// @notice HyperCore HLP vault (mainnet 0xdfc24b077bc1425ad1dea75bcb6f8158e10df303).
     address public immutable HLP;
 
     uint256 public transitFloor;
     uint256 public transitUntilBlock;
+    uint256 public transitStartBlock;
 
     event Pushed(uint256 amount, uint256 floor);
     event Unwound(uint64 usd);
@@ -64,6 +70,8 @@ contract HlpVault is ERC4626, AccessControl {
     error TooLarge(uint256 amount);
     error InsufficientIdle(uint256 want, uint256 idle);
     error ProtectedToken();
+    /// @dev A move now would need cover past MAX_TRANSIT_BLOCKS; wait for the open window to end.
+    error TransitWindowFull(uint256 untilBlock);
 
     /// @param usdc HyperEVM USDC; must match hyper-evm-lib's chain constant or bridging would approve the wrong token.
     constructor(address admin, address keeper, address usdc, address hlp)
@@ -175,9 +183,18 @@ contract HlpVault is ERC4626, AccessControl {
     }
 
     /// @dev Snapshot value before a move; floor applies for SETTLE_BLOCKS.
+    ///      Opening a window reads the floor from live balances. Inside an open window the floor is kept
+    ///      (never re-read from totalAssets(), which would return the floor itself), and the window grows
+    ///      only while every move still gets a full SETTLE_BLOCKS of cover within MAX_TRANSIT_BLOCKS.
     function _openTransit() internal {
-        transitFloor = totalAssets();
-        transitUntilBlock = block.number + SETTLE_BLOCKS;
+        uint256 until = block.number + SETTLE_BLOCKS;
+        if (!inTransit()) {
+            transitFloor = idle() + coreAssets();
+            transitStartBlock = block.number;
+        } else if (until > transitStartBlock + MAX_TRANSIT_BLOCKS) {
+            revert TransitWindowFull(transitUntilBlock);
+        }
+        if (until > transitUntilBlock) transitUntilBlock = until;
     }
 
     // ═════════════════ admin ═════════════════
