@@ -133,8 +133,9 @@ Morpho, Fluid, Spark, Circle CCTP, Across); and the off-chain keepers, agent and
   `perpToSpot` and `sweep` on the HLP vault, which keep the money inside the vault's own HyperEVM and HyperCore
   accounts. During a move the HLP vault's value is floored at its live value from when the move window opened; a
   move inside an open window keeps that floor, and a window closes at most 40 blocks after it opened, so a keeper
-  cannot hold an old value in place after an HLP loss. (The HyperEVM vault deployed on 2026-11-19 predates this
-  rule, holds nothing, and will be replaced by a vault with it before it takes deposits.) `POKER_ROLE` records Uniswap V4 ticks for `PoolPriceFeed`, at most once per
+  cannot hold an old value in place after an HLP loss. The HyperEVM vault
+  `0x6891b0862ca1Cb7E06805AD2039f234A1718dEBc` and its bond `0xB6f3aAe8aEeE63E516a20C818b1795E2518BfBf4` (deployed
+  2026-12-14) run this rule. `POKER_ROLE` records Uniswap V4 ticks for `PoolPriceFeed`, at most once per
   interval; the feed uses the median.
 - **Fees** go to the seeder on Arbitrum. The CCTP forwarder's destination is fixed, so anyone may trigger it. The
   Across forwarder (Robinhood Chain) needs `FORWARDER_ROLE`, and its output is floored on-chain at the amount minus
