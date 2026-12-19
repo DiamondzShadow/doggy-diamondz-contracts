@@ -1,0 +1,7 @@
+{
+  "name": "doggy-diamondz-bonds-price-keeper",
+  "private": true,
+  "type": "module",
+  "description": "Posts each bond token's 30-minute median pool price to the ProjectBondFactory (KEEPER_ROLE).",
+  "dependencies": { "ethers": "6.13.4" }
+}

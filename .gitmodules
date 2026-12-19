@@ -10,3 +10,9 @@
 [submodule "lib/hyper-evm-lib"]
 	path = lib/hyper-evm-lib
 	url = https://github.com/hyperliquid-dev/hyper-evm-lib.git
+[submodule "bonds/lib/openzeppelin-contracts"]
+	path = bonds/lib/openzeppelin-contracts
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts
+[submodule "bonds/lib/openzeppelin-contracts-upgradeable"]
+	path = bonds/lib/openzeppelin-contracts-upgradeable
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable
