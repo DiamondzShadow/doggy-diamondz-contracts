@@ -60,7 +60,8 @@ Admin Safe [`0x18b2b2ce7d05Bfe0883Ff874ba0C536A89D07363`](https://arbiscan.io/ad
 | `SdmSeederV4` | Turns fees from every chain into locked SDM liquidity | [`0x99333EF0cD07671990f7e56032A41E4494a077B2`](https://arbiscan.io/address/0x99333EF0cD07671990f7e56032A41E4494a077B2) |
 | `GiftEthRebalancer` | Gift market ETH prices from Chainlink | [`0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb`](https://arbiscan.io/address/0xe4868Af84e039EdaA00C10A4E14bac1852f879Eb) |
 | `PartnerFeeCollector` | Integration partner fees | [`0x5F2B10C64C621F5781f953e08e8d70a243589e23`](https://arbiscan.io/address/0x5F2B10C64C621F5781f953e08e8d70a243589e23) |
-| `ProjectBondFactory` | Bonds for projects: opens one bond per token, holds the keeper's reference price ([`bonds/`](bonds/)) | [`0x27b55bf37A428cc44e31Ff9D14D86dED015C1c09`](https://arbiscan.io/address/0x27b55bf37A428cc44e31Ff9D14D86dED015C1c09) |
+| `ProjectBondFactory` (v3) | Bonds for projects: one bond per token; never sells above market; unlocked pool share goes back to buyers; Doggy Diamondz Launch pools ([`bonds/`](bonds/)) | [`0xcB8FB9B550B5D68f3273A0B854Dc5D9A01564331`](https://arbiscan.io/address/0xcB8FB9B550B5D68f3273A0B854Dc5D9A01564331) |
+| `ProjectBondFactory` (v2) | The SDM pilot bond's factory ([`bonds/`](bonds/)) | [`0x27b55bf37A428cc44e31Ff9D14D86dED015C1c09`](https://arbiscan.io/address/0x27b55bf37A428cc44e31Ff9D14D86dED015C1c09) |
 | `ProjectBond` | SDM bond (pilot), a clone of [`0x9e1cCCe0eaa60Ae3589D77D08E4A9b4318d86a64`](https://arbiscan.io/address/0x9e1cCCe0eaa60Ae3589D77D08E4A9b4318d86a64) | [`0xf5E6B438128fde95749664e63598B30235298687`](https://arbiscan.io/address/0xf5E6B438128fde95749664e63598B30235298687) |
 
 Robinhood Chain and HyperEVM addresses are on the

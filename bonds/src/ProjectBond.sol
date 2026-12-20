@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {ERC721Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC721/ERC721Upgradeable.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
@@ -94,6 +95,10 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
     uint256 public lpQuote; // held for the liquidity step
     uint256 public earnQuote; // held for the ShadowBond at close
     uint256 public nextId;
+    uint256 public refundPool; // pool-share USDC returned to buyers, pro rata to tokens bought
+    mapping(uint256 => bool) public refunded;
+    uint256 public heldPositionId; // hooked pools: the bond holds the liquidity position itself until heldUntil
+    uint64 public heldUntil;
     uint64 public hourBucket;
     uint128 public hourSold;
     bool public paused;
@@ -109,7 +114,9 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
     event Claimed(uint256 indexed id, address indexed to, uint256 amount);
     event Closed(address indexed by, uint256 unsoldReturned, uint256 earnQuote, bool earnedInBond);
     event LiquidityLocked(uint256 indexed positionId, address lock, uint256 tokenUsed, uint256 quoteUsed, uint256 spotPrice);
-    event PoolShareReleased(uint256 tokens, uint256 quote);
+    event PoolShareRefunded(uint256 tokensToProject, uint256 quoteToBuyers);
+    event Refunded(uint256 indexed id, address indexed to, uint256 amount);
+    event HeldPositionReleased(uint256 indexed positionId, address indexed to);
     event PausedSet(bool paused);
 
     error NotFactory();
@@ -127,6 +134,9 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
     error NotEnded();
     error PoolShareAlreadyDone();
     error GraceNotOver();
+    error AboveMarket(uint256 price, uint256 spot);
+    error NothingToRefund();
+    error StillLocked(uint64 until);
     error PoolNotInitialized();
     error OutOfBand(uint256 spot, uint256 low, uint256 high);
     error ZeroLiquidity();
@@ -243,7 +253,7 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
 
     function poolKey() public view returns (PoolKey memory key) {
         (address c0, address c1) = _p.token < _c.quote ? (_p.token, _c.quote) : (_c.quote, _p.token);
-        key = PoolKey(Currency.wrap(c0), Currency.wrap(c1), _p.poolFee, _p.tickSpacing, IHooks(address(0)));
+        key = PoolKey(Currency.wrap(c0), Currency.wrap(c1), _p.poolFee, _p.tickSpacing, IHooks(_p.hooks));
     }
 
     /// @notice The pool's price, in the same units as the bond price.
@@ -270,6 +280,8 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
         // a pool pushed far under the reference (inside this transaction or not) pauses buys instead of cheapening them
         if (spotNow < Math.mulDiv(refNow, BPS - _p.maxDiscountBps, BPS)) revert PoolUnderReference(spotNow, refNow);
         (uint256 out, uint256 priceBefore, uint256 mid, uint256 priceAfter, uint256 curveAfter) = _quote(quoteIn, curve, mkt);
+        // never above market: when the bond's price is over the pool's, buying waits for the curve to drift down
+        if (priceBefore > spotNow) revert AboveMarket(priceBefore, spotNow);
         tokensOut = out;
         uint256 left = _p.capacity - sold;
         if (tokensOut > left) {
@@ -332,10 +344,6 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
         Release storage r = releases[id];
         r.claimed += uint128(amount);
         claimedTotal += uint128(amount);
-        if (r.claimed == r.amount) {
-            delete releases[id];
-            _burn(id);
-        }
         IERC20(_p.token).safeTransfer(holder, amount);
         emit Claimed(id, holder, amount);
     }
@@ -435,7 +443,8 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
 
         bytes memory actions = abi.encodePacked(MINT_POSITION, SETTLE_PAIR);
         bytes[] memory mp = new bytes[](2);
-        mp[0] = abi.encode(key, lower, upper, uint256(liquidity), SafeCast.toUint128(a0), SafeCast.toUint128(a1), address(factory), bytes(""));
+        address positionOwner = _p.hooks == address(0) ? address(factory) : address(this);
+        mp[0] = abi.encode(key, lower, upper, uint256(liquidity), SafeCast.toUint128(a0), SafeCast.toUint128(a1), positionOwner, bytes(""));
         mp[1] = abi.encode(key.currency0, key.currency1);
         positionId = IV4PositionManager(_c.posm).nextTokenId();
         IV4PositionManager(_c.posm).modifyLiquidities(abi.encode(actions, mp), deadline);
@@ -447,25 +456,61 @@ contract ProjectBond is ERC721Upgradeable, ReentrancyGuardTransient {
         if (tokenUsed < minTokenUsed) revert Slippage(tokenUsed, minTokenUsed);
         if (quoteUsed < minQuoteUsed) revert Slippage(quoteUsed, minQuoteUsed);
 
-        lock = factory.lockPosition(positionId, _p.project, uint64(block.timestamp) + _p.lockDuration);
+        if (_p.hooks == address(0)) {
+            lock = factory.lockPosition(positionId, _p.project, uint64(block.timestamp) + _p.lockDuration);
+        } else {
+            // Lockz takes no hooked positions: the bond itself holds it until the lock ends
+            heldPositionId = positionId;
+            heldUntil = uint64(block.timestamp) + _p.lockDuration;
+            lock = address(this);
+        }
 
         if (tokenAmt > tokenUsed) t.safeTransfer(_p.project, tokenAmt - tokenUsed);
-        if (quoteAmt > quoteUsed) q.safeTransfer(_p.project, quoteAmt - quoteUsed);
+        // any pool-share dollars the position didn't take go back to buyers, never to the project
+        if (quoteAmt > quoteUsed) refundPool += quoteAmt - quoteUsed;
         emit LiquidityLocked(positionId, lock, tokenUsed, quoteUsed, spot);
     }
 
-    /// @notice If the liquidity step hasn't happened 30 days after close, the project can take the pool share instead.
-    function releasePoolShare() external nonReentrant {
-        if (msg.sender != _p.project) revert NotProject();
+    /// @notice If the liquidity step hasn't happened 30 days after close, anyone can turn the pool share into refunds
+    ///         for buyers (pro rata to tokens bought). The project gets back only its own pool-side tokens, so blocking
+    ///         the liquidity step never pays the project.
+    function refundPoolShare() external nonReentrant {
         if (!closed) revert NotClosed();
         if (poolShareDone) revert PoolShareAlreadyDone();
         if (block.timestamp < uint256(closedAt) + LP_GRACE) revert GraceNotOver();
         poolShareDone = true;
         uint256 qa = lpQuote;
         lpQuote = 0;
+        refundPool += qa;
         if (_p.poolSide != 0) IERC20(_p.token).safeTransfer(_p.project, _p.poolSide);
-        if (qa != 0) IERC20(_c.quote).safeTransfer(_p.project, qa);
-        emit PoolShareReleased(_p.poolSide, qa);
+        emit PoolShareRefunded(_p.poolSide, qa);
+    }
+
+    /// @notice What release `id`'s holder can take from the refund pool (once).
+    function refundOf(uint256 id) public view returns (uint256) {
+        if (refunded[id] || refundPool == 0 || sold == 0) return 0;
+        return Math.mulDiv(refundPool, releases[id].amount, sold);
+    }
+
+    function claimRefund(uint256 id) external nonReentrant returns (uint256 amount) {
+        address holder = ownerOf(id);
+        if (!_isAuthorized(holder, msg.sender, id)) revert NotAllowed();
+        amount = refundOf(id);
+        if (amount == 0) revert NothingToRefund();
+        refunded[id] = true;
+        IERC20(_c.quote).safeTransfer(holder, amount);
+        emit Refunded(id, holder, amount);
+    }
+
+    /// @notice Hooked pools: once the lock ends, the project takes the liquidity position the bond held.
+    function releaseHeldPosition() external nonReentrant {
+        if (msg.sender != _p.project) revert NotProject();
+        if (heldPositionId == 0) revert NothingToRefund();
+        if (block.timestamp < heldUntil) revert StillLocked(heldUntil);
+        uint256 id = heldPositionId;
+        heldPositionId = 0;
+        IERC721(_c.posm).transferFrom(address(this), _p.project, id);
+        emit HeldPositionReleased(id, _p.project);
     }
 
     /// @notice The project or a Doggy Diamondz pauser stops NEW buys. Claims, close and the pool share never pause.

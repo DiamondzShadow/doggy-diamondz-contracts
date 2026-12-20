@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Test, console2} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC721Receiver} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
@@ -88,7 +89,7 @@ contract ReviewBondTest is Test {
     uint256 signerPk = 0xB0D;
     address signer;
     uint256 nonce;
-    uint256 constant P0 = 6600e18;
+    uint256 constant P0 = 5800e18;
 
     function setUp() public {
         vm.warp(1_800_000_000);
@@ -133,9 +134,9 @@ contract ReviewBondTest is Test {
             poolSide: uint128(400_000 * one),
             walletCap: uint128(75_000 * one),
             startPrice: P0,
-            floorPrice: 5916e18,
+            floorPrice: 5500e18,
             decayBpsPerDay: 20,
-            bumpBps: 2000,
+            bumpBps: 500,
             lpBps: 6000,
             earnBps: 1000,
             release: 30 days,
@@ -144,7 +145,7 @@ contract ReviewBondTest is Test {
             earnTerm: 90 days,
             poolFee: 20000,
             tickSpacing: 400,
-            maxDiscountBps: 800,maxPerHourBps: 10_000
+            maxDiscountBps: 800,maxPerHourBps: 10_000,hooks: address(0)
         });
     }
 
@@ -163,6 +164,9 @@ contract ReviewBondTest is Test {
 
     function _fresh(ProjectBond b) internal {
         f.postPrice(b.params().token, 1);
+        // the pool 10% over the start price: buys run under market for the whole bond (5% climb, 8% market line)
+        uint256 one = 10 ** uint256(MockToken(b.params().token).decimals());
+        pm.setSqrtP(uint160(Math.sqrt(Math.mulDiv((P0 * 110) / 100, uint256(1) << 192, 1e18 * one))));
     }
 
     function _buy(ProjectBond b, address who, uint256 amt) internal returns (uint256 id, uint256 out) {
@@ -204,7 +208,7 @@ contract ReviewBondTest is Test {
         for (uint256 i; i < 3; ++i) {
             address u = address(uint160(0x4000 + i));
             usdc.mint(u, 1_000e6);
-            _buy(b, u, 450e6);
+            _buy(b, u, 400e6); // under the 75k wallet cap at the bond's price
         }
         uint256 e = b.earnQuote();
         vm.prank(address(project));
@@ -297,10 +301,7 @@ contract ReviewBondTest is Test {
         b.close();
         _check(b, t, p.capacity, p.poolSide);
         vm.warp(block.timestamp + 30 days);
-        if (!b.poolShareDone()) {
-            vm.prank(address(project));
-            b.releasePoolShare();
-        }
+        if (!b.poolShareDone()) b.refundPoolShare();
         _check(b, t, p.capacity, p.poolSide);
         vm.warp(block.timestamp + 31 days);
         for (uint256 i; i < n; ++i) {
@@ -308,9 +309,13 @@ contract ReviewBondTest is Test {
                 vm.prank(who[i]);
                 b.claim(ids[i]);
             }
+            if (ids[i] != 0 && b.refundOf(ids[i]) != 0) {
+                vm.prank(who[i]);
+                b.claimRefund(ids[i]);
+            }
         }
         assertEq(t.balanceOf(address(b)), 0, "every token paid out");
-        assertEq(usdc.balanceOf(address(b)), 0, "every dollar paid out");
+        assertLe(usdc.balanceOf(address(b)), n, "every dollar paid out, up to rounding dust");
     }
 
     // ───────── checked: reentrancy from the release-NFT callback ─────────

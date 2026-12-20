@@ -21,7 +21,7 @@ contract Review2Market is Test {
     address eve = makeAddr("eve");
     uint256 signerPk = 0xB0D;
     uint256 nonce;
-    uint256 constant P0 = 6600e18;
+    uint256 constant P0 = 5800e18;
 
     function _deploy(uint8 tokDec, bool tokenFirst) internal {
         vm.warp(1_800_000_000);
@@ -66,9 +66,9 @@ contract Review2Market is Test {
         uint256 one = 10 ** uint256(sdm.decimals());
         p = BondParams({
             token: address(sdm), project: address(project), capacity: uint128(750_000 * one), poolSide: uint128(400_000 * one),
-            walletCap: uint128(75_000 * one), startPrice: P0, floorPrice: 5916e18, decayBpsPerDay: 20, bumpBps: 2000,
+            walletCap: uint128(75_000 * one), startPrice: P0, floorPrice: 5500e18, decayBpsPerDay: 20, bumpBps: 2000,
             lpBps: 6000, earnBps: 1000, release: 30 days, duration: 11 days, lockDuration: 365 days, earnTerm: 90 days,
-            poolFee: 20000, tickSpacing: 400, maxDiscountBps: 800,maxPerHourBps: 10_000
+            poolFee: 20000, tickSpacing: 400, maxDiscountBps: 800,maxPerHourBps: 10_000,hooks: address(0)
         });
     }
 

@@ -42,7 +42,7 @@ contract Review3Keeper is Test {
     address lockz = makeAddr("lockz");
     uint256 signerPk = 0xB0D;
     uint256 nonce;
-    uint256 constant P0 = 6600e18;
+    uint256 constant P0 = 5800e18;
 
     function _deploy(uint8 tokDec, bool tokenFirst) internal {
         vm.warp(1_800_000_000);
@@ -90,9 +90,9 @@ contract Review3Keeper is Test {
         uint256 one = 10 ** uint256(sdm.decimals());
         p = BondParams({
             token: address(sdm), project: address(project), capacity: uint128(750_000 * one), poolSide: uint128(400_000 * one),
-            walletCap: uint128(75_000 * one), startPrice: P0, floorPrice: 5916e18, decayBpsPerDay: 20, bumpBps: 2000,
+            walletCap: uint128(75_000 * one), startPrice: P0, floorPrice: 5500e18, decayBpsPerDay: 20, bumpBps: 500,
             lpBps: 6000, earnBps: 1000, release: 30 days, duration: 11 days, lockDuration: 365 days, earnTerm: 90 days,
-            poolFee: 20000, tickSpacing: 400, maxDiscountBps: 800,maxPerHourBps: 10_000
+            poolFee: 20000, tickSpacing: 400, maxDiscountBps: 800,maxPerHourBps: 10_000,hooks: address(0)
         });
     }
 
@@ -154,7 +154,8 @@ contract Review3Keeper is Test {
         _post(ref);
         _setSpot(spot);
         uint256 curve = b.curvePrice();
-        if (spot * 10_000 < ref * 9_200) {
+        // refused when the pool is under the reference's 8% line, or under the bond's own price (never above market)
+        if (spot * 10_000 < ref * 9_200 || b.spotPrice() < curve) {
             vm.startPrank(eve);
             usdc.approve(address(b), amt);
             vm.expectRevert();
@@ -270,7 +271,9 @@ contract Review3Keeper is Test {
         p.maxDiscountBps = 100;
         ProjectBond b = _open(p);
         _post(6000e18);
-        for (uint256 i; i < 9; ++i) {
+        // a 50% climb with a 1% market line passes the pool after ~2% sold, so only one buy lands; the overflow
+        // question is about the multiplication below, not about how much sold
+        for (uint256 i; i < 1; ++i) {
             address u = address(uint160(0xB000 + i));
             usdc.mint(u, 400e6);
             _buy(b, u, 400e6);

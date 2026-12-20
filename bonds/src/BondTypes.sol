@@ -24,6 +24,7 @@ struct BondParams {
     int24 tickSpacing;
     uint16 maxDiscountBps; //  the price never sits more than this under the pool's price (e.g. 800 = 8%)
     uint16 maxPerHourBps; //   at most this share of capacity sells in any clock hour (e.g. 1000 = 10%)
+    address hooks; //          the pool's v4 hook: zero, or one the factory allows (e.g. Doggy Diamondz Launch's fee hook)
 }
 
 /// @notice Set by the factory at open and fixed for the life of the bond.

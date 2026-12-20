@@ -1,0 +1,13 @@
+{
+  "chainId": 42161,
+  "date": "2026-12-20",
+  "ProjectBondFactory": "0xcB8FB9B550B5D68f3273A0B854Dc5D9A01564331",
+  "ProjectBondImplementation": "0x751813fc8C110328a68fb6e89BD3E2cd5DB13C3A",
+  "deployTx": "0xd8d4b5e213c41cf566c0be4057db7b7898dd954161ac5ec1d9bd60f52ae82ba5",
+  "commit": "d6b3a52",
+  "admin": "0x18b2b2ce7d05Bfe0883Ff874ba0C536A89D07363",
+  "listingSigner": "0xcFD4CA5Be9DE898e700A00677aB83bd092553073",
+  "fees": { "safeBps": 200, "sdmBuybackBps": 50, "minBuyUsdc": 5 },
+  "verified": { "arbiscan": true, "sourcify": "exact_match" },
+  "setupSafeTx": { "nonce": 209, "safeTxHash": "0x87a98ae2fa359b66e9d5677926b1742965ac7ad91ccc6a665c459ed64371732f", "calls": ["setAllowedHook(LaunchFeeHook 0xd2B98AfbEee1c547933BD0Df9B9f416CD77D6044, true)", "Lockz setFeeExempt(factory, true)", "grantRole(KEEPER_ROLE, 0x40D1A10509819dB0581200f3DD98bEA894EB7662)"] }
+}

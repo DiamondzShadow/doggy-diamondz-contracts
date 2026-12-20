@@ -31,13 +31,13 @@ contract ReviewEip712Test is Test {
             earnTerm: 90 days,
             poolFee: 20000,
             tickSpacing: -400, // negative only to exercise sign extension
-            maxDiscountBps: 800,maxPerHourBps: 1_000
+            maxDiscountBps: 800,maxPerHourBps: 1_000,hooks: address(0)
         });
         bytes memory a = abi.encode(
             f.OPEN_TYPEHASH(), p.token, p.project, uint256(p.capacity), uint256(p.poolSide), uint256(p.walletCap),
             p.startPrice, p.floorPrice, uint256(p.decayBpsPerDay), uint256(p.bumpBps), uint256(p.lpBps),
             uint256(p.earnBps), uint256(p.release), uint256(p.duration), uint256(p.lockDuration), uint256(p.earnTerm),
-            uint256(p.poolFee), int256(p.tickSpacing), uint256(p.maxDiscountBps), uint256(p.maxPerHourBps), f.configHash(), uint256(9), uint256(123)
+            uint256(p.poolFee), int256(p.tickSpacing), uint256(p.maxDiscountBps), uint256(p.maxPerHourBps), p.hooks, f.configHash(), uint256(9), uint256(123)
         );
         bytes32 domain = keccak256(
             abi.encode(

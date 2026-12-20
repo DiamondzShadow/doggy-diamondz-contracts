@@ -92,17 +92,20 @@ contract ProjectBondForkTest is Test {
             earnTerm: 0,
             poolFee: 20000,
             tickSpacing: 400,
-            maxDiscountBps: 800,maxPerHourBps: 10_000
+            maxDiscountBps: 800,maxPerHourBps: 10_000,hooks: address(0)
         });
     }
 
+    uint256 nonce;
+
     function _open(BondParams memory p) internal returns (ProjectBond b) {
         uint256 dl = block.timestamp + 1 days;
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerPk, f.openDigest(p, 1, dl));
+        uint256 n = ++nonce;
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerPk, f.openDigest(p, n, dl));
         if (IERC20(SDM).balanceOf(ARB_SAFE) < 1_250_000e18) deal(SDM, ARB_SAFE, 1_250_000e18);
         vm.startPrank(ARB_SAFE);
         IERC20(SDM).approve(address(f), type(uint256).max);
-        b = ProjectBond(f.open(p, 1, dl, abi.encodePacked(r, s, v)));
+        b = ProjectBond(f.open(p, n, dl, abi.encodePacked(r, s, v)));
         vm.stopPrank();
     }
 
@@ -161,13 +164,33 @@ contract ProjectBondForkTest is Test {
     }
 
     function test_fork_bandRefusesBadPoolPrice() public {
-        // a bond priced far above the pool: the pool would be under 0.9× its last price
-        BondParams memory p = _params((spot0 * 150) / 100);
-        p.floorPrice = p.startPrice;
-        ProjectBond b = _open(p);
+        // a bond priced 50% over the pool never sells: buyers would pay above market
+        {
+            BondParams memory hi_ = _params((spot0 * 150) / 100);
+            hi_.floorPrice = hi_.startPrice;
+            ProjectBond over = _open(hi_);
+            vm.prank(keeper);
+            f.postPrice(SDM, spot0);
+            address u = address(uint160(0xC000));
+            deal(USDC, u, 100e6);
+            vm.startPrank(u);
+            IERC20(USDC).approve(address(over), 100e6);
+            vm.expectPartialRevert(ProjectBond.AboveMarket.selector);
+            over.buy(100e6, 0, u);
+            vm.stopPrank();
+            vm.prank(ARB_SAFE);
+            over.close();
+        }
+        // a bond that sold under market, then the pool fell 20%: the lock band refuses to lock that low
+        ProjectBond b = _open(_params((spot0 * 95) / 100));
         _buyers(b, 1, 100e6);
         vm.warp(block.timestamp + 11 days);
         b.close();
+        bytes32 slot = keccak256(abi.encode(_key().toId(), uint256(6)));
+        uint256 word = uint256(vm.load(PM, slot));
+        uint256 sq0 = word & ((uint256(1) << 160) - 1);
+        uint256 dropped = (sq0 * 894) / 1000; // price × 0.8
+        vm.store(PM, slot, bytes32((word >> 160 << 160) | dropped));
         (uint160 sq,,,) = IPoolManager(PM).getSlot0(_key().toId());
         uint160 lo = uint160((uint256(sq) * 995) / 1000);
         uint160 hi = uint160((uint256(sq) * 1005) / 1000);
@@ -177,10 +200,11 @@ contract ProjectBondForkTest is Test {
         vm.prank(ARB_SAFE);
         vm.expectPartialRevert(ProjectBond.OutOfBand.selector); // and even the Safe can't lock under 0.9× the average paid
         b.lockLiquidity(lo, hi, 0, 0, block.timestamp);
-        // the project can still take the pool share after the grace period
+        // after the grace period the pool share goes back to buyers, not the project
         vm.warp(block.timestamp + 30 days);
-        vm.prank(ARB_SAFE);
-        b.releasePoolShare();
-        assertEq(IERC20(USDC).balanceOf(address(b)), 0);
+        uint256 safeUsdc = IERC20(USDC).balanceOf(ARB_SAFE);
+        b.refundPoolShare();
+        assertEq(IERC20(USDC).balanceOf(ARB_SAFE), safeUsdc);
+        assertEq(IERC20(USDC).balanceOf(address(b)), b.refundPool());
     }
 }

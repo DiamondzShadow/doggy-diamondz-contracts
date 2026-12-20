@@ -51,7 +51,7 @@ contract ProjectBondFactory is AccessControl, EIP712 {
     uint256 public constant MAX_MAX_DISCOUNT_BPS = 2_000; // 20%
 
     bytes32 public constant OPEN_TYPEHASH = keccak256(
-        "Open(address token,address project,uint128 capacity,uint128 poolSide,uint128 walletCap,uint256 startPrice,uint256 floorPrice,uint16 decayBpsPerDay,uint16 bumpBps,uint16 lpBps,uint16 earnBps,uint32 release,uint32 duration,uint32 lockDuration,uint64 earnTerm,uint24 poolFee,int24 tickSpacing,uint16 maxDiscountBps,uint16 maxPerHourBps,bytes32 configHash,uint256 nonce,uint256 deadline)"
+        "Open(address token,address project,uint128 capacity,uint128 poolSide,uint128 walletCap,uint256 startPrice,uint256 floorPrice,uint16 decayBpsPerDay,uint16 bumpBps,uint16 lpBps,uint16 earnBps,uint32 release,uint32 duration,uint32 lockDuration,uint64 earnTerm,uint24 poolFee,int24 tickSpacing,uint16 maxDiscountBps,uint16 maxPerHourBps,address hooks,bytes32 configHash,uint256 nonce,uint256 deadline)"
     );
 
     address public immutable implementation;
@@ -83,6 +83,8 @@ contract ProjectBondFactory is AccessControl, EIP712 {
 
     mapping(address token => Ref) public refPrice;
     mapping(address token => address bond) public openBond;
+    /// @notice v4 hooks a bond's pool may use besides none: only ones we wrote and know (Doggy Diamondz Launch).
+    mapping(address hook => bool) public allowedHook;
     mapping(address => bool) public isBond;
     mapping(uint256 => bool) public nonceUsed;
     address[] public allBonds;
@@ -97,6 +99,7 @@ contract ProjectBondFactory is AccessControl, EIP712 {
     event MinBuySet(uint128 amount);
     event RefPricePosted(address indexed token, uint256 price, address indexed by);
     event RefHighCleared(address indexed token);
+    event HookAllowed(address indexed hook, bool allowed);
 
     error ZeroAddress();
     error NotProject();
@@ -300,6 +303,12 @@ contract ProjectBondFactory is AccessControl, EIP712 {
         emit EarnBondSet(b);
     }
 
+    function setAllowedHook(address hook, bool allowed) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (hook == address(0)) revert ZeroAddress();
+        allowedHook[hook] = allowed;
+        emit HookAllowed(hook, allowed);
+    }
+
     function setMinBuy(uint128 m) external onlyRole(DEFAULT_ADMIN_ROLE) {
         minBuy = m;
         emit MinBuySet(m);
@@ -333,7 +342,8 @@ contract ProjectBondFactory is AccessControl, EIP712 {
         if (p.maxPerHourBps < 100 || p.maxPerHourBps > BPS) revert BadParams("maxPerHour");
         // every bond prices against its token's pool, so the pool must exist
         (address c0, address c1) = p.token < QUOTE ? (p.token, QUOTE) : (QUOTE, p.token);
-        PoolKey memory key = PoolKey(Currency.wrap(c0), Currency.wrap(c1), p.poolFee, p.tickSpacing, IHooks(address(0)));
+        if (p.hooks != address(0) && !allowedHook[p.hooks]) revert BadParams("hooks");
+        PoolKey memory key = PoolKey(Currency.wrap(c0), Currency.wrap(c1), p.poolFee, p.tickSpacing, IHooks(p.hooks));
         (uint160 sqrtP,,,) = IPoolManager(POOL_MANAGER).getSlot0(key.toId());
         if (sqrtP == 0) revert BadParams("pool");
         if (p.lpBps != 0) {

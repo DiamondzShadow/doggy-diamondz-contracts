@@ -25,7 +25,7 @@ contract ProjectBondTest is Test {
     uint256 nonce;
 
     uint256 constant P0 = 6600e18; // $0.0066 per whole token (USDC raw × 1e18)
-    uint256 REF = 6000e18; // the keeper's reference price the helpers post
+    uint256 REF = 7000e18; // the keeper's reference price the helpers post
 
     function setUp() public {
         vm.warp(1_800_000_000);
@@ -38,11 +38,11 @@ contract ProjectBondTest is Test {
             admin, address(usdc), address(pm), address(new MockPosm()), makeAddr("permit2"), makeAddr("lockz"),
             signer, feeSafe, feeBuyback, 200, 50, 5e6
         );
-        _setSpot(6000e18); // the pool sits under the curve, so the market line (8% under it) has no effect
+        _setSpot(7000e18); // the pool sits over the curve; the market line (8% under it) is under the curve too
         bytes32 kr = f.KEEPER_ROLE();
         vm.prank(admin);
         f.grantRole(kr, address(this));
-        f.postPrice(address(sdm), 6000e18);
+        f.postPrice(address(sdm), 7000e18);
         earn = new MockShadowBond(address(usdc), 100e6);
         vm.prank(admin);
         f.setEarnBond(address(earn));
@@ -82,7 +82,7 @@ contract ProjectBondTest is Test {
             earnTerm: 90 days,
             poolFee: 20000,
             tickSpacing: 400,
-            maxDiscountBps: 800,maxPerHourBps: 10_000
+            maxDiscountBps: 800,maxPerHourBps: 10_000,hooks: address(0)
         });
     }
 
@@ -244,6 +244,7 @@ contract ProjectBondTest is Test {
         vm.warp(block.timestamp + 1 days);
         assertEq(b.currentPrice(), P0 - (P0 * 20) / 10_000);
         vm.warp(block.timestamp + 10_000 days);
+        _setSpot(6000e18); // a market 8% line (5,520) under the floor
         assertEq(b.currentPrice(), 5916e18);
     }
 
@@ -336,7 +337,7 @@ contract ProjectBondTest is Test {
 
     // ───────── claim ─────────
 
-    function test_claim_linear_transferable_burnsAtEnd() public {
+    function test_claim_linear_transferable_keptForRefund() public {
         ProjectBond b = _open(_params());
         (uint256 id, uint256 out) = _buy(b, alice, 100e6);
         assertEq(b.claimable(id), 0);
@@ -358,8 +359,8 @@ contract ProjectBondTest is Test {
         vm.prank(bob);
         b.claim(id);
         assertEq(sdm.balanceOf(bob), out - out / 2);
-        vm.expectRevert();
-        b.ownerOf(id); // burned once fully claimed
+        assertEq(b.ownerOf(id), bob); // kept after the last claim, so a refund can still be paid on it
+        assertEq(b.claimable(id), 0);
         assertEq(b.claimedTotal(), out);
     }
 
@@ -431,7 +432,7 @@ contract ProjectBondTest is Test {
         assertEq(sdm.balanceOf(address(b)), 0);
     }
 
-    function test_poolShare_graceThenProjectTakesIt() public {
+    function test_poolShare_graceThenBuyersAreRefunded() public {
         ProjectBond b = _open(_params());
         _buy(b, alice, 100e6);
         vm.warp(block.timestamp + 11 days);
@@ -441,20 +442,56 @@ contract ProjectBondTest is Test {
         vm.expectRevert(ProjectBond.NotAllowed.selector);
         b.lockLiquidity(1, 1, 0, 0, block.timestamp);
 
-        vm.prank(address(project));
         vm.expectRevert(ProjectBond.GraceNotOver.selector);
-        b.releasePoolShare();
+        b.refundPoolShare();
 
         vm.warp(block.timestamp + 30 days);
         uint256 s0 = sdm.balanceOf(address(project));
         uint256 u0 = usdc.balanceOf(address(project));
-        vm.prank(address(project));
-        b.releasePoolShare();
+        vm.prank(address(0xC0FFEE)); // anyone can trigger it
+        b.refundPoolShare();
+        // the project gets back only its own pool-side tokens, never the buyers' dollars
         assertEq(sdm.balanceOf(address(project)) - s0, 400_000e18);
-        assertEq(usdc.balanceOf(address(project)) - u0, 58.5e6);
+        assertEq(usdc.balanceOf(address(project)), u0);
+        assertEq(b.refundPool(), 58.5e6);
+        assertEq(b.refundOf(1), 58.5e6); // the only buyer gets all of it
+        vm.prank(bob);
+        vm.expectRevert(ProjectBond.NotAllowed.selector);
+        b.claimRefund(1);
+        uint256 a0 = usdc.balanceOf(alice);
+        vm.prank(alice);
+        b.claimRefund(1);
+        assertEq(usdc.balanceOf(alice) - a0, 58.5e6);
+        vm.prank(alice);
+        vm.expectRevert(ProjectBond.NothingToRefund.selector);
+        b.claimRefund(1);
+        vm.expectRevert(ProjectBond.PoolShareAlreadyDone.selector);
+        b.refundPoolShare();
         // only the buyer's tokens are left
         assertEq(sdm.balanceOf(address(b)), b.sold());
         assertEq(usdc.balanceOf(address(b)), 0);
+    }
+
+    function test_refund_splitsByTokensBought() public {
+        ProjectBond b = _open(_params());
+        (uint256 ia, uint256 outA) = _buy(b, alice, 100e6);
+        (uint256 ib, uint256 outB) = _buy(b, bob, 300e6);
+        vm.warp(block.timestamp + 11 days);
+        b.close();
+        vm.warp(block.timestamp + 30 days);
+        b.refundPoolShare();
+        uint256 pool = b.refundPool();
+        assertEq(b.refundOf(ia), (pool * outA) / (outA + outB));
+        assertEq(b.refundOf(ib), (pool * outB) / (outA + outB));
+        // a fully claimed release still gets its refund
+        vm.warp(block.timestamp + 31 days);
+        vm.startPrank(alice);
+        b.claim(ia);
+        b.claimRefund(ia);
+        vm.stopPrank();
+        vm.prank(bob);
+        b.claimRefund(ib);
+        assertLe(usdc.balanceOf(address(b)), 2); // at most rounding dust
     }
 
     function test_bondsCantBeCalledByOutsiders() public {
@@ -501,7 +538,8 @@ contract ProjectBondTest is Test {
         BondParams memory p = _params();
         p.capacity = 20_000e18;
         p.walletCap = 2_000e18;
-        ProjectBond b = _open(p);
+        p.bumpBps = 500;
+        ProjectBond b = _open(p); // the live 5% climb: the market line (92% × 1.05) stays under the pool to the last token
         uint256 i;
         while (b.sold() + 2_000e18 <= 20_000e18 && i < 20) {
             address u = address(uint160(0x5000 + i++));

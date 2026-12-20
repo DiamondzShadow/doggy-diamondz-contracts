@@ -32,7 +32,7 @@ contract PilotTerms is Script {
             token: SDM, project: SAFE, capacity: 750_000e18, poolSide: 500_000e18, walletCap: 75_000e18,
             startPrice: start, floorPrice: (spot * 85) / 100, decayBpsPerDay: 20, bumpBps: 500, lpBps: 6000, earnBps: 0,
             release: 30 days, duration: 11 days, lockDuration: 365 days, earnTerm: 0, poolFee: 20000, tickSpacing: 400,
-            maxDiscountBps: 800,maxPerHourBps: 1_000
+            maxDiscountBps: 800,maxPerHourBps: 1_000,hooks: address(0)
         });
     }
 
